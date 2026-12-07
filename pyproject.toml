@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "trk-archive"
+version = "1.0.0"
+description = "Retention, compressed-CSV archive and partition cleanup for raw tracking events"
+requires-python = ">=3.11"
+dependencies = ["psycopg[binary]>=3.1"]
+
+[project.optional-dependencies]
+s3 = ["boto3>=1.26"]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+trk-archive = "trk_archive.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

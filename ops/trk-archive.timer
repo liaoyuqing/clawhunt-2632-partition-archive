@@ -1,0 +1,11 @@
+[Unit]
+Description=Monthly raw tracking event retention (1st day, 03:10)
+
+[Timer]
+OnCalendar=*-*-01 03:10:00
+Persistent=true
+RandomizedDelaySec=300
+Unit=trk-archive.service
+
+[Install]
+WantedBy=timers.target

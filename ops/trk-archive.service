@@ -1,0 +1,13 @@
+[Unit]
+Description=Raw tracking event partition retention (archive, verify, drop)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=trk-archive
+Group=trk-archive
+EnvironmentFile=/etc/trk-archive.env
+ExecStart=/opt/trk-archive/venv/bin/python -m trk_archive run
+TimeoutStartSec=7200
+Nice=10

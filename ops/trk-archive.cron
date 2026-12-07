@@ -1,0 +1,6 @@
+# /etc/cron.d/trk-archive
+# Monthly raw tracking event retention. Choose either this cron entry or the
+# systemd timer, not both. Credentials live in /etc/trk-archive.env.
+SHELL=/bin/bash
+PATH=/usr/local/bin:/usr/bin:/bin
+10 3 1 * * trk-archive /opt/trk-archive/bin/run-monthly.sh >> /var/log/trk-archive/cron.log 2>&1

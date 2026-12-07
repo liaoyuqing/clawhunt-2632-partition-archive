@@ -1,0 +1,118 @@
+# 本机实测：PostgreSQL 16.16 / Python 3.11.9
+# 环境变量（示例）：
+#   TRK_DSN=postgresql://postgres@localhost:5432/clawhunt2632_demo
+#   TRK_ARCHIVE_DIR=<archive-dir>
+#   TRK_OP_LOG=<log-dir>/ops.jsonl
+#   TRK_ALERT_LOG=<log-dir>/alerts.jsonl
+# 以下输出均为真实输出，仅把本机绝对目录替换为 <archive-dir>。
+
+## 1. init
+
+$ python -m trk_archive init --months-back 16 --months-ahead 1 --now 2026-12-07T00:00:00Z
+{
+  "table": "trk_raw_events",
+  "created": [
+    "trk_raw_events_y2025m08",
+    "trk_raw_events_y2025m09",
+    "trk_raw_events_y2025m10",
+    "trk_raw_events_y2025m11",
+    "trk_raw_events_y2025m12",
+    "trk_raw_events_y2026m01",
+    "trk_raw_events_y2026m02",
+    "trk_raw_events_y2026m03",
+    "trk_raw_events_y2026m04",
+    "trk_raw_events_y2026m05",
+    "trk_raw_events_y2026m06",
+    "trk_raw_events_y2026m07",
+    "trk_raw_events_y2026m08",
+    "trk_raw_events_y2026m09",
+    "trk_raw_events_y2026m10",
+    "trk_raw_events_y2026m11",
+    "trk_raw_events_y2026m12",
+    "trk_raw_events_y2027m01"
+  ],
+  "summary_table": "trk_daily_summary",
+  "audit_table": "trk_maintenance_log"
+}
+
+## 2. seed（全部为虚构数据）
+
+$ python scripts/seed_demo.py
+[
+  {
+    "partition": "trk_raw_events_y2025m10",
+    "rows": 5,
+    "seeded": true
+  },
+  {
+    "partition": "trk_raw_events_y2025m11",
+    "rows": 3,
+    "seeded": true
+  },
+  {
+    "partition": "trk_raw_events_y2026m11",
+    "rows": 2,
+    "seeded": true
+  }
+]
+
+## 3. dry-run（只列清单）
+
+$ python -m trk_archive run --dry-run --now 2026-12-07T09:30:00Z
+run_id=0322f0510c8f4603a0e2f8f59fc74d2b status=dry_run table=trk_raw_events
+retention_months=13 now=2026-12-07T09:30:00+00:00 cutoff=2025-11-07T09:30:00+00:00 cutoff_month=2025-11-01 archive=enabled:local
+partitions_found=18 expired=3 retained=15
+[dry-run] no partition will be detached, exported or dropped
+  plan trk_raw_events_y2025m08 2025-08-01..2025-09-01 rows=0
+  plan trk_raw_events_y2025m09 2025-09-01..2025-10-01 rows=0
+  plan trk_raw_events_y2025m10 2025-10-01..2025-11-01 rows=5
+
+## 4. 正式执行
+
+$ python -m trk_archive run --now 2026-12-07T09:30:00Z
+run_id=fae733b0d2de415d8b707f5187459938 status=success table=trk_raw_events
+retention_months=13 now=2026-12-07T09:30:00+00:00 cutoff=2025-11-07T09:30:00+00:00 cutoff_month=2025-11-01 archive=enabled:local
+partitions_found=18 expired=3 retained=15
+  plan trk_raw_events_y2025m08 2025-08-01..2025-09-01 rows=0
+  plan trk_raw_events_y2025m09 2025-09-01..2025-10-01 rows=0
+  plan trk_raw_events_y2025m10 2025-10-01..2025-11-01 rows=5
+  archived trk_raw_events_y2025m08 key=trk_raw_events/dt=2025-08/trk_raw_events_y2025m08.csv.gz rows=0 bytes=110 sha256=ccc259aba66f112b63ff8d4c1a4e25c5a2815ecb4595fb5b7d3cd9850c0942a1
+  archived trk_raw_events_y2025m09 key=trk_raw_events/dt=2025-09/trk_raw_events_y2025m09.csv.gz rows=0 bytes=110 sha256=ccc259aba66f112b63ff8d4c1a4e25c5a2815ecb4595fb5b7d3cd9850c0942a1
+  archived trk_raw_events_y2025m10 key=trk_raw_events/dt=2025-10/trk_raw_events_y2025m10.csv.gz rows=5 bytes=377 sha256=894d6adec6ec4efb5c3d442dc0501889d33b4669dc92e2b69984d306d8e17fef
+  dropped trk_raw_events_y2025m08
+  dropped trk_raw_events_y2025m09
+  dropped trk_raw_events_y2025m10
+
+## 5. 只读核对
+
+$ python scripts/verify_state.py --table trk_raw_events
+attached_partitions=15
+  trk_raw_events_y2025m11 2025-11-01..2025-12-01 rows=3
+  trk_raw_events_y2025m12 2025-12-01..2026-01-01 rows=0
+  ...（中间月份分区均为 0 行，略）
+  trk_raw_events_y2026m11 2026-11-01..2026-12-01 rows=2
+  trk_raw_events_y2026m12 2026-12-01..2027-01-01 rows=0
+  trk_raw_events_y2027m01 2027-01-01..2027-02-01 rows=0
+audit_rows:
+  ('detach', 'trk_raw_events_y2025m08', 0, None, 'started', None)
+  ('archive', 'trk_raw_events_y2025m08', 0, 0, 'done', 'trk_raw_events/dt=2025-08/trk_raw_events_y2025m08.csv.gz')
+  ('drop', 'trk_raw_events_y2025m08', 0, None, 'started', None)
+  ('drop', 'trk_raw_events_y2025m08', 0, None, 'done', None)
+  ('detach', 'trk_raw_events_y2025m09', 0, None, 'started', None)
+  ('archive', 'trk_raw_events_y2025m09', 0, 0, 'done', 'trk_raw_events/dt=2025-09/trk_raw_events_y2025m09.csv.gz')
+  ('drop', 'trk_raw_events_y2025m09', 0, None, 'started', None)
+  ('drop', 'trk_raw_events_y2025m09', 0, None, 'done', None)
+  ('detach', 'trk_raw_events_y2025m10', 5, None, 'started', None)
+  ('archive', 'trk_raw_events_y2025m10', 5, 5, 'done', 'trk_raw_events/dt=2025-10/trk_raw_events_y2025m10.csv.gz')
+  ('drop', 'trk_raw_events_y2025m10', 5, None, 'started', None)
+  ('drop', 'trk_raw_events_y2025m10', 5, None, 'done', None)
+summary_rows:
+  (datetime.date(2025, 10, 15), 111)
+  (datetime.date(2026, 12, 1), 222)
+archive_files under <archive-dir>:
+  trk_raw_events\dt=2025-08\trk_raw_events_y2025m08.csv.gz rows=0 sha256=ccc259aba66f112b63ff8d4c1a4e25c5a2815ecb4595fb5b7d3cd9850c0942a1
+  trk_raw_events\dt=2025-09\trk_raw_events_y2025m09.csv.gz rows=0 sha256=ccc259aba66f112b63ff8d4c1a4e25c5a2815ecb4595fb5b7d3cd9850c0942a1
+  trk_raw_events\dt=2025-10\trk_raw_events_y2025m10.csv.gz rows=5 sha256=894d6adec6ec4efb5c3d442dc0501889d33b4669dc92e2b69984d306d8e17fef
+
+# 结果：2025-10（14 个月前）被归档并 DROP；2025-11、2026-11 行数不变；汇总表两条仍在。
+# 2025-08/09 是空分区，也各生成仅含表头的 gzip CSV（110 字节），覆盖 0 行边界。
