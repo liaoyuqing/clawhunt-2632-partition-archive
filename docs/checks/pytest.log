@@ -7,22 +7,23 @@ platform win32 -- Python 3.11.9, pytest-8.4.2, pluggy-1.7.0
 rootdir: <repo>
 configfile: pyproject.toml
 testpaths: tests
-collected 12 items
+collected 13 items
 
-tests/test_ac1_frozen_time.py::test_fourteen_month_old_partition_is_archived_and_dropped PASSED [  8%]
-tests/test_ac1_frozen_time.py::test_default_partition_is_never_dropped PASSED [ 16%]
-tests/test_ac2_archive_failure.py::test_archive_write_failure_keeps_partition_and_alerts PASSED [ 25%]
-tests/test_ac2_archive_failure.py::test_archive_row_count_mismatch_blocks_drop PASSED [ 33%]
-tests/test_ac3_dry_run.py::test_dry_run_only_lists_partitions_and_changes_nothing PASSED [ 41%]
-tests/test_archive_store.py::test_s3_store_uploads_verified_gzip PASSED  [ 50%]
-tests/test_archive_store.py::test_archive_can_be_disabled PASSED         [ 58%]
-tests/test_retention.py::test_default_retention_is_13_months_and_archive_enabled PASSED [ 66%]
-tests/test_retention.py::test_archive_switch_and_retention_override PASSED [ 75%]
-tests/test_retention.py::test_invalid_retention_is_rejected PASSED       [ 83%]
-tests/test_retention.py::test_shift_months_clamps_end_of_month PASSED    [ 91%]
+tests/test_ac1_frozen_time.py::test_fourteen_month_old_partition_is_archived_and_dropped PASSED [  7%]
+tests/test_ac1_frozen_time.py::test_default_partition_is_never_dropped PASSED [ 15%]
+tests/test_ac2_archive_failure.py::test_archive_write_failure_keeps_partition_and_alerts PASSED [ 23%]
+tests/test_ac2_archive_failure.py::test_archive_row_count_mismatch_blocks_drop PASSED [ 30%]
+tests/test_ac2_archive_failure.py::test_archive_backend_setup_failure_alerts_and_keeps_partition PASSED [ 38%]
+tests/test_ac3_dry_run.py::test_dry_run_only_lists_partitions_and_changes_nothing PASSED [ 46%]
+tests/test_archive_store.py::test_s3_store_uploads_verified_gzip PASSED  [ 53%]
+tests/test_archive_store.py::test_archive_can_be_disabled PASSED         [ 61%]
+tests/test_retention.py::test_default_retention_is_13_months_and_archive_enabled PASSED [ 69%]
+tests/test_retention.py::test_archive_switch_and_retention_override PASSED [ 76%]
+tests/test_retention.py::test_invalid_retention_is_rejected PASSED       [ 84%]
+tests/test_retention.py::test_shift_months_clamps_end_of_month PASSED    [ 92%]
 tests/test_retention.py::test_partition_expires_only_when_its_whole_range_is_before_cutoff PASSED [100%]
 
-============================= 12 passed in 11.75s =============================
+============================= 13 passed in 12.31s =============================
 
 # python -m compileall -q src scripts
 compileall exit=0

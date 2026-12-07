@@ -17,7 +17,7 @@ dry-run、审计与告警、systemd/cron 部署样例，以及在本机 PostgreS
 | 先确认再 DROP | 归档行数必须等于表行数，否则不 DROP 并回挂分区 |
 | 失败告警 | JSONL 告警 + stderr `[ALERT]` + 可选 webhook |
 | dry-run 清单 | `run --dry-run [--output json]`，无 DDL、无导出 |
-| 自动化测试 | `tests/` 共 12 条，覆盖 3 条 AC 与配置/存储边界 |
+| 自动化测试 | `tests/` 共 13 条，覆盖 3 条 AC 与配置/存储边界 |
 
 ## 2. 行为契约
 
@@ -78,7 +78,7 @@ src/trk_archive/
   alerting.py    JSONL / stderr / webhook 告警
   runner.py      过期判定、dry-run、单分区状态机、失败回挂
   cli.py         init / run 子命令与退出码
-tests/           12 条 pytest（3 条 AC + 存储/配置边界）
+tests/           13 条 pytest（3 条 AC + 存储/配置边界）
 scripts/
   seed_demo.py     写入虚构演示数据
   verify_state.py  只读检查分区、审计、汇总表与归档文件
@@ -236,7 +236,7 @@ export TRK_TEST_DSN="postgresql://postgres@localhost:5432/clawhunt2632_test"
 python -m pytest -v
 ```
 
-本机实测：**12 passed in 11.75s**（完整输出见 `docs/checks/pytest.log`）。
+本机实测：**13 passed in 12.31s**（完整输出见 `docs/checks/pytest.log`）。
 
 | 测试 | 覆盖 |
 | --- | --- |
@@ -244,6 +244,7 @@ python -m pytest -v
 | `test_default_partition_is_never_dropped` | DEFAULT 分区永不被自动删除 |
 | `test_archive_write_failure_keeps_partition_and_alerts` | **AC2**：导出真实失败 → 退出码 1、`[ALERT]`、critical 告警、分区已 ATTACH 且行数不变、无 drop/done |
 | `test_archive_row_count_mismatch_blocks_drop` | **AC2 补充**：归档行数不符时阻止 DROP |
+| `test_archive_backend_setup_failure_alerts_and_keeps_partition` | **AC2 补充**：归档后端初始化失败（如缺 boto3）在任何 DETACH 之前告警并退出，分区不动 |
 | `test_dry_run_only_lists_partitions_and_changes_nothing` | **AC3**：dry-run 只列清单；无 DDL/归档/审计表/告警 |
 | `test_s3_store_uploads_verified_gzip` | S3 假客户端：键、gzip、行数、元数据 |
 | `test_archive_can_be_disabled` | 关闭归档时只 DROP、无导出目录 |
@@ -315,6 +316,6 @@ python -m pytest -v
 
 ## 15. 实测记录
 
-- 测试：`docs/checks/pytest.log`（12 passed；`compileall` exit 0）
+- 测试：`docs/checks/pytest.log`（13 passed；`compileall` exit 0）
 - 演示：`docs/checks/demo.log`（init 18 个分区 → seed → dry-run → run → verify）
 - 评审说明：`docs/ops-runbook.md`
